@@ -54,14 +54,18 @@
     });
   }
 
-  // Project modals
+  // Project modals with browser history support so Back returns to the portfolio
   var openModal = null;
   var lastTrigger = null;
 
-  function open(id, trigger) {
+  function showModal(id, trigger) {
     var m = document.getElementById(id);
-    if (!m) return;
-    lastTrigger = trigger || document.activeElement;
+    if (!m || !m.classList.contains('modal')) return false;
+    if (openModal && openModal !== m) {
+      openModal.classList.remove('open');
+      openModal.setAttribute('aria-hidden', 'true');
+    }
+    if (trigger) lastTrigger = trigger;
     m.classList.add('open');
     m.setAttribute('aria-hidden', 'false');
     document.body.classList.add('locked');
@@ -69,9 +73,10 @@
     openModal = m;
     var x = m.querySelector('[data-close]');
     if (x) x.focus();
+    return true;
   }
 
-  function close() {
+  function hideModal() {
     if (!openModal) return;
     openModal.classList.remove('open');
     openModal.setAttribute('aria-hidden', 'true');
@@ -79,6 +84,25 @@
     openModal = null;
     if (lastTrigger && typeof lastTrigger.focus === 'function') {
       lastTrigger.focus();
+    }
+  }
+
+  function open(id, trigger) {
+    if (!showModal(id, trigger || document.activeElement)) return;
+    if (window.history && window.history.pushState) {
+      window.history.pushState({ modal: id }, '', '#' + id);
+    }
+  }
+
+  function close() {
+    if (!openModal) return;
+    if (window.history && window.history.state && window.history.state.modal === openModal.id) {
+      window.history.back();
+      return;
+    }
+    hideModal();
+    if (window.history && window.history.replaceState && window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
   }
 
@@ -93,4 +117,16 @@
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') close();
   });
+  window.addEventListener('popstate', function (e) {
+    if (e.state && e.state.modal) {
+      showModal(e.state.modal);
+    } else {
+      hideModal();
+    }
+  });
+
+  if (window.location.hash) {
+    var initialId = window.location.hash.slice(1);
+    showModal(initialId);
+  }
 })();

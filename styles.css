@@ -367,6 +367,7 @@ h1 em {
   max-width: 50ch;
   margin-top: 26px;
 }
+.tagline b { color: var(--ink); font-weight: 600; }
 
 .scroll-cue {
   margin-top: 38px;
